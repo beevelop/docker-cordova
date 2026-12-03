@@ -1,61 +1,49 @@
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/beevelop/docker-cordova/docker.yml?style=for-the-badge)
-![Docker Pulls](https://img.shields.io/docker/pulls/beevelop/cordova.svg?style=for-the-badge)
-![Docker Stars](https://img.shields.io/docker/stars/beevelop/cordova?style=for-the-badge)
-![Docker Image Size (tag)](https://img.shields.io/docker/image-size/beevelop/cordova/latest?style=for-the-badge)
-![License](https://img.shields.io/github/license/beevelop/docker-cordova?style=for-the-badge)
-[![GitHub release](https://img.shields.io/github/release/beevelop/docker-cordova.svg?style=for-the-badge)](https://github.com/beevelop/docker-cordova/releases)
-![GitHub Release Date](https://img.shields.io/github/release-date/beevelop/docker-cordova?style=for-the-badge)
-![CalVer](https://img.shields.io/badge/CalVer-YYYY.MM.MICRO-22bfda.svg?style=for-the-badge)
-[![Beevelop](https://img.shields.io/badge/-%20Made%20with%20%F0%9F%8D%AF%20by%20%F0%9F%90%9Dvelop-blue.svg?style=for-the-badge)](https://beevelop.com)
+[![Docker Image workflow](https://img.shields.io/github/actions/workflow/status/beevelop/docker-cordova/docker.yml?branch=latest)](https://github.com/beevelop/docker-cordova/actions/workflows/docker.yml)
+[![Docker Hub pulls](https://img.shields.io/docker/pulls/beevelop/cordova)](https://hub.docker.com/r/beevelop/cordova)
+[![GitHub release](https://img.shields.io/github/v/release/beevelop/docker-cordova)](https://github.com/beevelop/docker-cordova/releases)
 
-# Docker Apache Cordova - Cross-Platform Mobile Development
+# Docker Apache Cordova
 
-> Complete Apache Cordova development environment with Android SDK, Node.js, and build tools for creating hybrid mobile applications.
+Build Cordova Android apps in a `linux/amd64` container with the Cordova 13.0.0 CLI, Node.js 24, npm, Yarn Classic, OpenJDK 17, and the Android SDK. The image includes Android SDK Platform 36 and Build-Tools 36.0.0 for Cordova Android 15, with Build-Tools 34.0.0 available for older projects. It inherits Maven, Gradle, and Ant from [beevelop/android-nodejs](https://github.com/beevelop/docker-android-nodejs).
 
-## What's Included
+An app selects its own `cordova-android` version. CI builds a debug APK with `cordova-android` 15.1.0 and Camera plugin 8.0.0. Cordova CLI 13 also removes the `cordova serve` command. [Cordova Android requirements](https://cordova.apache.org/docs/en/latest/guide/platforms/android/index.html) · [Cordova CLI 13 release notes](https://cordova.apache.org/announcements/2025/11/25/cordova-cli-13.0.0.html)
 
-**Based on [beevelop/android-nodejs](https://github.com/beevelop/docker-android-nodejs)**
+## Use the image
 
-- Node.js: v22.18.0
-- npm: 11.5.2
-- Yarn: 1.22.22
-- Cordova: 12.0.0 (cordova-lib@12.0.2)
-- Maven: 3.8.7
-- Java: 17.0.16 (OpenJDK)
-- Gradle: 8.12
-- Kotlin: 2.0.21
-- Groovy: 3.0.22
-- Ant: 1.10.14
-
-## Usage
-
-### Pull and Run
-
-```bash
-# Pull the latest release
-docker pull beevelop/cordova:v2025.08.3
-
-# Run interactively
-docker run --rm -it beevelop/cordova:v2025.08.3 bash
-
-# Build from source
-docker build -t beevelop/cordova github.com/beevelop/docker-cordova
+```sh
+docker pull --platform linux/amd64 beevelop/cordova:latest
+docker run --rm -it --platform linux/amd64 beevelop/cordova:latest bash
 ```
 
-Pull requests build the Docker image without logging in to Docker Hub or pushing.
-Pushes to `latest`, version tags (`v*.*.*`), and scheduled runs build and publish the image.
+Run from an existing Cordova project with an Android platform configured.
 
-### Use as Base Image
-
-```Dockerfile
-FROM beevelop/cordova:v2025.08.3
-
-# Example: Add non-root user
-RUN addgroup --gid 1001 bee && \
-    adduser --uid 1001 --ingroup bee --home /home/bee --shell /bin/sh --disabled-password bee
-USER bee
-WORKDIR /home/bee
+```sh
+docker run --rm --platform linux/amd64 \
+  --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp --env GRADLE_USER_HOME=/tmp/.gradle \
+  --env npm_config_cache=/tmp/.npm \
+  --mount "type=bind,source=$PWD,target=/app" --workdir /app \
+  beevelop/cordova:latest cordova build android
 ```
+
+For repeatable CI builds, use a specific `vYYYY.MM.MICRO` release tag or its digest from [Docker Hub tags](https://hub.docker.com/r/beevelop/cordova/tags).
+
+## Build and verify locally
+
+From this repository, build the image and run the same Android APK check as CI.
+
+```sh
+docker buildx build --platform linux/amd64 --load -t cordova:local .
+docker run --rm --env CI=true \
+  --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
+  cordova:local bash /tests/smoke.sh
+```
+
+The Dockerfile pins the upstream image digest. To test against a locally built Android + Node.js image, add `--build-arg BASE_IMAGE=android-nodejs:local` using the default Docker builder. Dependabot proposes updated upstream digests after they appear on Docker Hub.
+
+## Publishing
+
+Pull requests build the image and compile the smoke APK with read-only GitHub permissions. Successful pushes to `latest` publish `beevelop/cordova:latest`. Version tags matching `v*.*.*` publish that tag and `latest`. The daily scheduled run publishes `nightly`. Published images include an SBOM and provenance attestation.
 
 ---
 

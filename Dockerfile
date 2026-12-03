@@ -1,30 +1,24 @@
-FROM beevelop/android-nodejs
+# syntax=docker/dockerfile:1
+ARG BASE_IMAGE=parent
+FROM beevelop/android-nodejs:latest@sha256:0ffaac2e328787752d51ea26811c2cfac963cb8ef8f0158e0b6ef69b3423b64e AS parent
+FROM ${BASE_IMAGE}
 
-ENV CORDOVA_VERSION=12.0.0 \
-    CORDOVA_BUILD_TOOLS_VERSION=34.0.0 \
-    ANDROID_PLATFORM_VERSION=android-36 \
-    ANDROID_HOME=/opt/android
+LABEL org.opencontainers.image.title="Beevelop Cordova" \
+      org.opencontainers.image.description="Cordova CLI with the Android SDK, JDK and Node.js" \
+      org.opencontainers.image.source="https://github.com/beevelop/docker-cordova" \
+      org.opencontainers.image.licenses="MIT"
 
-WORKDIR "/tmp"
+ARG CORDOVA_VERSION=13.0.0
+ENV CORDOVA_VERSION=${CORDOVA_VERSION} \
+    CORDOVA_BUILD_TOOLS_VERSION=36.0.0 \
+    ANDROID_PLATFORM_VERSION=android-36
 
-# Install build tools and Cordova, then test build to verify setup
-RUN while true; do echo 'y'; sleep 2; done | sdkmanager "build-tools;${CORDOVA_BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM_VERSION}" && \
-    npm i -g cordova@${CORDOVA_VERSION} && \
-    cordova -v && \
-    cd /tmp && \
-    cordova create myApp com.myCompany.myApp myApp && \
-    cd myApp && \
-    cordova plugin add cordova-plugin-camera --save && \
-    cordova platform add android --save && \
-    cordova requirements android && \
-    cordova build android --verbose && \
-    # Fix graceful-fs compatibility with Node.js 22
-    npm install -g graceful-fs@latest && \
-    npm update -g && \
-    npm rebuild && \
-    cd /tmp && \
-    rm -rf /tmp/myApp && \
-    rm -rf /opt/android/licenses && \
-    npm cache clean --force && \
-    node -v && npm -v && yarn -v && cordova -v && \
-    mvn -v && gradle -v && java -version && ant -version
+WORKDIR /tmp
+
+# Keep the licenses for Gradle and build-tools 34 for existing projects.
+RUN yes | sdkmanager --licenses >/dev/null && \
+    sdkmanager --install "build-tools;34.0.0" "build-tools;${CORDOVA_BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM_VERSION}"
+
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install --global --no-audit --no-fund "cordova@${CORDOVA_VERSION}" && \
+    test "$(cordova --version)" = "${CORDOVA_VERSION}"
