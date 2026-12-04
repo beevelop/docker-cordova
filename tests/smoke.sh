@@ -12,6 +12,7 @@ ant -version
 mvn --version
 gradle --version
 test "$(cordova --version)" = "$CORDOVA_VERSION"
+timeout 30s node /tests/verify-cli-tar.cjs "$(npm root --global)" "$workdir"
 
 cordova create "$workdir/app" com.beevelop.smoke Smoke --template cordova-app-hello-world@7.0.0
 cd "$workdir/app"

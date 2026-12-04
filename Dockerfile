@@ -19,6 +19,15 @@ WORKDIR /tmp
 RUN yes | sdkmanager --licenses >/dev/null && \
     sdkmanager --install "build-tools;34.0.0" "build-tools;${CORDOVA_BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM_VERSION}"
 
+# Keep the CLI dependency override in its own npm project.
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
-    npm install --global --no-audit --no-fund "cordova@${CORDOVA_VERSION}" && \
+    --mount=type=bind,source=compat/pacote-tar.cjs,target=/tmp/pacote-tar.cjs,readonly \
+    mkdir -p /opt/cordova-cli && \
+    cd /opt/cordova-cli && \
+    printf '{"private":true}\n' > package.json && \
+    npm pkg set "dependencies.cordova=${CORDOVA_VERSION}" "overrides.cordova.tar=8.1.2" "overrides.cordova.pacote=21.5.3" && \
+    npm install --omit=dev --no-audit --no-fund && \
+    node /tmp/pacote-tar.cjs && \
+    cd node_modules/cordova && \
+    npm link --offline --no-audit --no-fund && \
     test "$(cordova --version)" = "${CORDOVA_VERSION}"
