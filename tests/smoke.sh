@@ -29,7 +29,10 @@ else
 
     printf '%s\n' 'Maven Central rate limited the build. Retrying once through its Google Cloud mirror.'
     sleep 10
-    cordova build android --debug -- --gradleArg=--init-script=/tests/maven-central-mirror.gradle
+    # Cordova loads these generated files in both project and applied-script classpaths.
+    sed -i 's|mavenCentral()|mavenCentral { url = "https://maven-central.storage-download.googleapis.com/maven2/" }|' \
+        platforms/android/{,app/,CordovaLib/}repositories.gradle
+    cordova build android --debug
 fi
 
 test -s platforms/android/app/build/outputs/apk/debug/app-debug.apk
