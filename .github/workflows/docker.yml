@@ -17,6 +17,7 @@ concurrency:
 
 env:
   IMAGE: beevelop/cordova
+  IMAGE_DESCRIPTION: Cordova CLI with the Android SDK, JDK and Node.js
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
 
 jobs:
@@ -36,7 +37,9 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           labels: |
-            org.opencontainers.image.description=Cordova CLI with the Android SDK, JDK and Node.js
+            org.opencontainers.image.description=${{ env.IMAGE_DESCRIPTION }}
+          annotations: |
+            org.opencontainers.image.description=${{ env.IMAGE_DESCRIPTION }}
           tags: |
             type=schedule
             type=ref,event=branch
