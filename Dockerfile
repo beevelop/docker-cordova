@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=parent
-FROM beevelop/android-nodejs:latest@sha256:b8c5d1c0d0918ceae92533541fd02f5aa9dcba09b27556b466249007b470929e AS parent
+FROM beevelop/android-nodejs:latest@sha256:caf2c25c26c67fcbc9391bf2006051577041b22f81f941afa75d366548d2dee8 AS parent
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="Beevelop Cordova" \
